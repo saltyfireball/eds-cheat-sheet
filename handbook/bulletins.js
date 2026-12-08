@@ -28,7 +28,7 @@ function bulletins(){if(bulCache)return bulCache;
  const list=data.items.map(it=>{const keys=it.kind==='recall'?[refKey(it.ref),refKey(it.short)]:[it.base];const hand=keys.map(k=>byKey[k]).find(Boolean)||null;if(hand)used.add(hand.id);
   const title=hand?hand.name:genTitle(it);
   const refs=it.kind==='recall'?[it.ref,it.short].filter(Boolean).join(' / '):it.ref;
-  return {id:it.nhtsa,kind:it.kind,item:it,hand,title,refs,date:it.date,models:it.models,
+  return {id:it.nhtsa,kind:it.kind,item:it,hand,title,refs,date:it.date,models:hand?{...it.models,...handYears(hand.applies)}:it.models,
    hay:norm([title,refs,it.nhtsa,it.base,it.title,it.summary,it.component,KIND[it.kind],hand?[hand.words,hand.explain,hand.ref].join(' '):''].join(' '))};});
  for(const i of issues)if(!used.has(i.id))list.push({id:'',kind:handKind(i),item:null,hand:i,title:i.name,refs:i.ref,date:'',models:handYears(i.applies),hay:norm([i.name,i.ref,i.words,i.explain,i.type].join(' '))});
  const byNhtsa=Object.fromEntries(list.filter(b=>b.id).map(b=>[b.id,b]));
