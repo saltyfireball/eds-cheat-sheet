@@ -1,4 +1,4 @@
-const {parts,models,features,issues,photos,eds,edsLinks,edsDate}=JSON.parse(document.querySelector('#catalog').textContent);
+const {parts,models,features,issues,photos,eds,edsLinks,edsDate,requests,reqSources}=JSON.parse(document.querySelector('#catalog').textContent);
 const indexById=arr=>Object.fromEntries(arr.map(item=>[item.id,item]));
 const partById=indexById(parts),modelById=indexById(models),featureById=indexById(features),issueById=indexById(issues);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14,7 +14,7 @@ const iconPaths={counter:'M3 10h18M5 10v10h14V10M8 6a4 4 0 0 1 8 0M9 15h6',parts
 const ico=id=>'<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="'+iconPaths[id]+'"/></svg>';
 // The three moments of an advisor's day. Search results are grouped by these too.
 const moments=[
- {id:'counter',name:'Customer at the counter',desc:'Pick the car. See recalls, what to ask, and write it up.',color:'blue',more:[['Check a VIN','vin'],['All recalls and bulletins','issues'],['Write-up builder','intake']]},
+ {id:'counter',name:'Customer at the counter',desc:'Pick the car. See recalls, what to ask, and write it up.',color:'blue',more:[['Top requests','requests'],['Check a VIN','vin'],['All recalls and bulletins','issues'],['Write-up builder','intake']]},
  {id:'parts',name:'Tech is showing me a part',desc:'Find it by name, shop word, or the sound it makes.',color:'rust',more:[['Practice naming parts','practice']]},
  {id:'eds',name:'Writing up the claim',desc:'Find the EDS category, component, and code.',color:'gold',more:[]}];
 const photosFor=subject=>photos.filter(p=>p.subject===subject);
