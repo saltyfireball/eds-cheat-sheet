@@ -21,6 +21,8 @@ const photosFor=subject=>photos.filter(p=>p.subject===subject);
 const kindOrder={installed:0,part:1,good:2,dash:3,worn:4,model:5};
 const kindLabel={installed:'On the car',part:'The part',good:'Good',worn:'Worn or failed',dash:'On the dash',model:''};
 const imgSrc=p=>'handbook/photos/'+p.file;
+// Dealership reference photos are not openly licensed; everything else is from Wikimedia Commons.
+const isReference=p=>!p.source.startsWith('https://commons.wikimedia.org/');
 function credit(p){return 'Photo: '+esc(p.author||'Unknown')+', '+esc(p.license)+' / '+ext('source',p.source);}
 function photoImg(p,alt,eager=false){return '<img src="'+esc(imgSrc(p))+'" width="800" height="600" alt="'+esc(alt)+'" decoding="async"'+(eager?'':' loading="lazy"')+'>';}
 function figure(p,alt,eager=false){const label=kindLabel[p.kind];return '<figure class="shot '+esc(p.kind)+'"><a href="'+esc(imgSrc(p))+'" target="_blank" rel="noopener" aria-label="Open the full photo">'+photoImg(p,alt,eager)+'</a>'+(label?'<span class="tag">'+label+'</span>':'')+'<figcaption><b>Look for:</b> '+esc(p.caption)+'<small class="credit">'+credit(p)+'</small></figcaption></figure>';}

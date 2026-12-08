@@ -2,10 +2,12 @@
 
 Usage: python3 handbook/fetch_photos.py [--force]
 
-Each row's `source` is a Wikimedia Commons file page. Missing files (or all,
-with --force) are fetched as 960px Commons thumbnails, fitted to an 800x600
+Rows whose `source` is a Wikimedia Commons file page are fetched here: missing
+files (or all, with --force) come down as 960px Commons thumbnails, fitted to an 800x600
 frame (photos far from 4:3 sit on a blurred copy of themselves) and saved as
-WebP in handbook/photos/. Needs Pillow; the page build itself does not.
+WebP in handbook/photos/. Other rows are dealership reference photos, framed
+by hand to the same 800x600 WebP and committed; this script skips them. Needs
+Pillow; the page build itself does not.
 """
 import argparse
 import csv
@@ -62,6 +64,8 @@ def main():
     with (HERE / "photos.psv").open(encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh, delimiter="|"))
     for row in rows:
+        if "commons.wikimedia.org/wiki/File:" not in row["source"]:
+            continue
         target = OUT / row["file"]
         if target.exists() and not args.force:
             continue
