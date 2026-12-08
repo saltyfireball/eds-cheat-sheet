@@ -5,18 +5,18 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const route=(...items)=>'#'+items.filter(x=>x!==undefined&&x!==null).map(x=>encodeURIComponent(x)).join('/');
 const link=(html,url,cl='')=>'<a class="'+cl+'" href="'+esc(url)+'">'+html+'</a>';
 const ext=(label,url)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' &#8599;</a>';
-const arrow='&#8594;',manual='https://www.subaru.com/owners/vehicle-resources.html',recalls='https://www.subaru.com/recalls';
+const arrow='&#8594;',launch='&#8599;',manual='https://www.subaru.com/owners/vehicle-resources.html',recalls='https://www.subaru.com/recalls';
 const option=(key,label,current)=>'<option value="'+esc(key)+'" '+(key===current?'selected':'')+'>'+esc(label)+'</option>';
 const norm=s=>String(s||'').toLowerCase().replace(/[^\da-z]+/g,' ').trim();
 const split=s=>s?s.split(','):[];
 const main=document.querySelector('main');
-const iconPaths={counter:'M3 10h18M5 10v10h14V10M8 6a4 4 0 0 1 8 0M9 15h6',parts:'M3 7l9-5 9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10',eds:'M4 4h16v16H4zM4 9h16M9 9v11m3-7h5m-5 4h5',search:'M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0m-2 5 7 7'};
+const iconPaths={counter:'M3 10h18M5 10v10h14V10M8 6a4 4 0 0 1 8 0M9 15h6',parts:'M3 7l9-5 9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10',eds:'M4 4h16v16H4zM4 9h16M9 9v11m3-7h5m-5 4h5',search:'M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0m-2 5 7 7',vin:'M3 6h18v12H3zM6 10h1m2 0h1m2 0h1m2 0h3M6 14h12'};
 const ico=id=>'<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="'+iconPaths[id]+'"/></svg>';
 // The three moments of an advisor's day. Search results are grouped by these too.
 const moments=[
- {id:'counter',name:'Customer at the counter',desc:'Pick the car. See recalls, what to ask, and write it up.',color:'blue'},
- {id:'parts',name:'Tech is showing me a part',desc:'Find it by name, shop word, or the sound it makes.',color:'rust'},
- {id:'eds',name:'Writing up the claim',desc:'Find the EDS category, component, and code.',color:'gold'}];
+ {id:'counter',name:'Customer at the counter',desc:'Pick the car. See recalls, what to ask, and write it up.',color:'blue',more:[['Check a VIN','vin'],['All recalls and bulletins','issues'],['Write-up builder','intake']]},
+ {id:'parts',name:'Tech is showing me a part',desc:'Find it by name, shop word, or the sound it makes.',color:'rust',more:[['Practice naming parts','practice']]},
+ {id:'eds',name:'Writing up the claim',desc:'Find the EDS category, component, and code.',color:'gold',more:[]}];
 const photosFor=subject=>photos.filter(p=>p.subject===subject);
 const kindOrder={installed:0,part:1,good:2,dash:3,worn:4,model:5};
 const kindLabel={installed:'On the car',part:'The part',good:'Good',worn:'Worn or failed',dash:'On the dash',model:''};
@@ -31,8 +31,8 @@ function block(title,body){return '<div class="block"><h3>'+esc(title)+'</h3>'+b
 function row(title,tag,desc,url,cl=''){return link('<div>'+(tag?'<small>'+esc(tag)+'</small>':'')+'<strong>'+esc(title)+'</strong>'+(desc?'<p class="sub">'+esc(desc)+'</p>':'')+'</div><span aria-hidden="true">'+arrow+'</span>',url,'rowlink '+cl);}
 function chips(ids,by,type){return '<div class="chips">'+ids.map(id=>link(esc(by[id].name),route(type,id))).join('')+'</div>';}
 function searchBox(value=''){return '<form class="search-form" id="search-form" role="search">'+ico('search')+'<input type="search" aria-label="Search everything" id="global-q" autocomplete="off" value="'+esc(value)+'" placeholder="Part, sound, model, or code"><button>Search</button></form>';}
-function momentTile(m){return link('<span class="tile-icon '+m.color+'">'+ico(m.id)+'</span><span><h3>'+m.name+'</h3><p>'+m.desc+'</p></span><span class="launch">'+arrow+'</span>',route(m.id),'moment');}
-function homeView(){return '<section class="home-top"><h1>What is happening right now?</h1><p class="sub">Search anything, or pick the moment you are in.</p>'+searchBox()+'</section><div id="home-results"></div><div id="home-moments" class="moments">'+moments.map(momentTile).join('')+'</div><p class="minor">'+link('Practice naming parts '+arrow,'#practice')+link('Sources and photo credits '+arrow,'#sources')+'</p>';}
+function momentTile(m){return '<div class="moment-wrap">'+link('<span class="tile-icon '+m.color+'">'+ico(m.id)+'</span><span><h3>'+m.name+'</h3><p>'+m.desc+'</p></span><span class="launch">'+arrow+'</span>',route(m.id),'moment')+(m.more.length?'<div class="moment-more">'+m.more.map(([l,r])=>link(esc(l)+' '+arrow,route(r))).join('')+'</div>':'')+'</div>';}
+function homeView(){return '<section class="home-top"><h1>What is happening right now?</h1><p class="sub">Search anything, or pick the moment you are in.</p>'+searchBox()+'</section><div id="home-results"></div><div id="home-moments" class="moments">'+moments.map(momentTile).join('')+'</div><p class="minor">'+link('Sources and photo credits '+arrow,'#sources')+'</p>';}
 function filter(label,id,values,val='',all='All'){return '<label class="control">'+esc(label)+'<select id="'+id+'">'+option('',all,val)+values.map(([v,l])=>option(v,l,val)).join('')+'</select></label>';}
 function field(label,id,value,ph=''){return '<label class="control">'+esc(label)+'<input type="search" id="'+id+'" value="'+esc(value)+'" placeholder="'+esc(ph)+'"></label>';}
 function empty(msg){return '<div class="empty">'+esc(msg)+'</div>';}
@@ -55,17 +55,16 @@ function partView(id){const p=partById[id];if(!p)return missing();
  (related.length?section('Recalls and bulletins','<div class="rows">'+related.map(issueRow).join('')+'</div>'):'')+(sys.length?section('Subaru systems it belongs to',systemDetails(sys)):'')+(ms.length?section('Models in the guide',chips(ms.map(m=>m.id),modelById,'counter')):'');}
 function scope(i){return Object.entries(i.applies).map(([m,y])=>modelById[m].name+' '+y).join(' / ');}
 function issueRow(i){return row(i.name,i.type+' / '+i.ref,scope(i),route('issue',i.id),i.type==='Safety recall'?'recall':'');}
-function issueFits(i,m,y){return Object.entries(i.applies).some(([id,years])=>{const [lo,hi]=years.split('-').map(Number);return (!m||id===m)&&(!y||(+y>=lo&&+y<=(hi||lo)));});}
 const counterAsk=['When did it start? Is it every time or only sometimes?','Does it happen cold, warm, or after driving a while?','At what speed, and on what kind of road?','Any warning lights or messages? What do they say exactly?','Any recent work, new tires, or an accident?'];
 function modelPicker(m,y){return '<div class="filters">'+filter('Model','counter-model',models.map(x=>[x.id,x.name]),m,'Pick a model')+'<label class="control">Model year<input type="text" inputmode="numeric" maxlength="4" id="counter-year" placeholder="Any year" value="'+esc(y)+'"></label></div>';}
 function modelCard(m){return link(thumb('model:'+m.id,()=>'',m.name)+'<small>'+esc(m.body)+'</small><h3>'+esc(m.name)+'</h3>',route('counter',m.id),'card');}
 function counterView(id='',y=''){const m=modelById[id];
  if(!m)return pageTop('Customer at the counter','Which car is it? Pick the model, then the year.')+modelPicker('',y)+'<div class="grid model-grid">'+models.map(modelCard).join('')+'</div>';
- const list=issues.filter(i=>issueFits(i,id,y)),recall=list.filter(i=>i.type==='Safety recall'),other=list.filter(i=>i.type!=='Safety recall');
+ const list=bulletins().list.filter(b=>fitsYear(b,id,y)).sort((a,b)=>KIND_ORDER[a.kind]-KIND_ORDER[b.kind]||(!!b.hand-!!a.hand)||(b.date>a.date?1:b.date<a.date?-1:0));
  const pic=photosFor('model:'+id)[0];
  return pageTop(m.name+(y?' '+y:''),m.body)+modelPicker(id,y)+
  '<div class="model-hero">'+(pic?'<figure class="shot model">'+photoImg(pic,m.name,true)+'<figcaption>'+esc(pic.caption)+'<small class="credit">'+credit(pic)+'</small></figcaption></figure>':'')+'<div class="panel">'+block('Know the car','<p>'+esc(m.intro)+'</p>')+'</div></div>'+
- section('Recalls and bulletins',(list.length?'<div class="rows">'+[...recall,...other].map(issueRow).join('')+'</div>':empty('Nothing in this guide for this model'+(y?' and year':'')+'.'))+'<p class="fine">This guide lists a few examples only. Always check open recalls by VIN: '+ext('Subaru recall lookup',recalls)+'</p>')+
+ section('Recalls and bulletins',vinMini()+(list.length?'<div class="rows">'+list.slice(0,8).map(b=>bulRow(b,'',id)).join('')+'</div>'+(list.length>8?link('See all '+list.length+' for this car '+arrow,route('issues','',id,y||undefined),'textlink'):''):empty('Nothing listed for this model'+(y?' and year':'')+'.'))+(y?'':'<p class="fine">Add the model year to narrow the list.</p>')+'<p class="fine">Whether a recall is open on this exact car comes from a VIN check.</p>')+
  section('Questions to ask','<div class="panel"><ul class="asks"><li>'+esc(m.ask)+'</li>'+counterAsk.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>'+link('Start the write-up '+arrow,route('intake','model',id+(y?':'+y:'')),'button')+'</div>')+
  section('Systems on this car',systemDetails(split(m.features).map(f=>featureById[f])))+
  section('Parts people ask about','<div class="grid parts-grid">'+split(m.parts).map(i=>partCard(partById[i])).join('')+'</div>')+

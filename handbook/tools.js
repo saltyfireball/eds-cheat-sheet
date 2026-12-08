@@ -19,13 +19,16 @@ const searchItems=[
  ...parts.map(p=>[p.name,p.system,partWords(p),route('part',p.id),'parts']),
  ...models.map(m=>[m.name,'Model',m.intro+' '+m.body,route('counter',m.id),'counter']),
  ...features.map(f=>[f.name,'Subaru system',f.aliases+' '+f.intro,route('system',f.id),'counter']),
- ...issues.map(i=>[i.name,i.type+' / '+i.ref,[i.words,i.ref,i.explain,scope(i),...split(i.parts).map(k=>partById[k].aliases)].join(' '),route('issue',i.id),'counter'])];
+ ...issues.map(i=>[i.name,i.type+' / '+i.ref,[i.words,i.ref,i.explain,scope(i),...split(i.parts).map(k=>partById[k].aliases)].join(' '),route('issue',i.id),'counter']),
+ ...bulletins().list.filter(b=>b.id&&!b.hand&&b.kind!=='tsb').map(b=>[b.title,KIND[b.kind]+' / '+b.refs,b.hay,bulUrl(b),'counter'])];
 function ranked(q){if(!terms(q).length)return [];return searchItems.map(x=>({x,n:score(q,x[0],x[2])})).filter(x=>x.n>=0).sort((a,b)=>b.n-a.n);}
 function grouped(q){const hits=ranked(q),words=terms(q).map(stem),records=words.length?eds.map((r,i)=>i).filter(i=>words.every(w=>edsNames[i].includes(w))):[];
  const groups=moments.map(m=>({m,list:hits.filter(h=>h.x[4]===m.id)}));
  groups[2].eds=records;
  const best=g=>g.eds?(g.eds.length?1:-1):(g.list.length?g.list[0].n:-1);
- const shown=groups.filter(g=>best(g)>=0).sort((a,b)=>best(b)-best(a));
+ // Ties go to the part first: a sound or symptom usually means the tech is showing her something.
+ const tie={parts:0,counter:1,eds:2};
+ const shown=groups.filter(g=>best(g)>=0).sort((a,b)=>best(b)-best(a)||tie[a.m.id]-tie[b.m.id]);
  if(!shown.length)return section('No matches',empty('Try one shorter word, like "brake" or "noise" words such as grinding or clunk.'));
  return shown.map(g=>{let body;if(g.eds){body='<div class="rows">'+g.eds.slice(0,5).map(i=>row(eds[i][2],eds[i][1],eds[i][3],route('eds',eds[i][2],eds[i][1]))).join('')+'</div>'+link('See all '+g.eds.length+' EDS matches '+arrow,route('eds',q),'textlink');}
   else{const top=g.list.slice(0,8);body='<div class="rows">'+top.map(({x:[t,tag,,url]})=>row(t,tag,'',url)).join('')+'</div>'+(g.list.length>8?'<p class="fine">'+(g.list.length-8)+' more. Add a word to narrow it down.</p>':'');}
@@ -54,16 +57,16 @@ function sourcesView(){const subjectName=s=>s.startsWith('model:')?modelById[s.s
  section('Photo credits','<p class="fine">All photos come from Wikimedia Commons under the licenses shown. They have been cropped and resized.</p><div class="credits">'+photos.map(p=>'<p><b>'+esc(subjectName(p.subject))+'</b> ('+esc(kindLabel[p.kind]||'model')+'): '+esc(p.author||'Unknown')+', '+esc(p.license)+' / '+ext('source',p.source)+'</p>').join('')+'</div>')+
  (missingPhotos.length?section('Still drawings','<p class="fine">No suitable licensed photo yet for: '+missingPhotos.map(p=>link(esc(p.name),route('part',p.id))).join(', ')+'.</p>'):'');}
 function missing(){return pageTop('Page not found')+link('Go home',route('home'),'button');}
-const destinations={home:homeView,counter:counterView,parts:partsView,part:partView,eds:edsView,intake:intakeView,practice:practiceView,system:systemView,issue:issueView,search:searchView,sources:sourcesView};
+const destinations={home:homeView,counter:counterView,parts:partsView,part:partView,eds:edsView,intake:intakeView,practice:practiceView,system:systemView,issue:issueView,issues:issuesView,bulletin:bulletinView,vin:vinView,search:searchView,sources:sourcesView};
 // Old addresses from the seven-tool layout keep working.
-function redirect(key,args){switch(key){case 'tools':return route('home');case 'models':case 'systems':return route('counter');case 'model':return route('counter',args[0]);case 'issues':return route('counter',args[1]||undefined,args[1]&&args[2]?args[2]:undefined);case 'atlas':return args[2]?route('part',args[2]):route('counter',args[0]||undefined);default:return null;}}
+function redirect(key,args){switch(key){case 'tools':return route('home');case 'models':case 'systems':return route('counter');case 'model':return route('counter',args[0]);case 'atlas':return args[2]?route('part',args[2]):route('counter',args[0]||undefined);default:return null;}}
 const pageKey=()=>{try{return (location.hash.slice(1)||'home').split('/').map(decodeURIComponent);}catch{return ['missing'];}};
 function updateURL(...args){try{history.replaceState(null,'',route(...args));}catch{/* Some local file viewers restrict history updates. */}}
-const navFor={home:'home',counter:'counter',issue:'counter',system:'counter',intake:'counter',parts:'parts',part:'parts',practice:'parts',eds:'eds',search:'search'};
+const navFor={home:'home',counter:'counter',issue:'counter',issues:'counter',bulletin:'counter',vin:'counter',system:'counter',intake:'counter',parts:'parts',part:'parts',practice:'parts',eds:'eds',search:'search'};
 function render(){let [key,...args]=pageKey();const to=redirect(key,args);if(to){updateURL(...to.slice(1).split('/').map(decodeURIComponent));[key,...args]=pageKey();}
- main.innerHTML=(Object.hasOwn(destinations,key)?destinations[key]:missing)(...args);if(el('parts-list'))paintParts();if(el('eds-list'))paintEDS();if(el('search-results'))paintSearch();if(el('draft-note'))paintDraft();
+ main.innerHTML=(Object.hasOwn(destinations,key)?destinations[key]:missing)(...args);if(el('parts-list'))paintParts();if(el('eds-list'))paintEDS();if(el('search-results'))paintSearch();if(el('draft-note'))paintDraft();if(el('issue-list'))paintIssues();if(el('vin-out'))paintVin();
  const active=navFor[key]||'';for(const a of document.querySelectorAll('nav a')){const on=a.hash==='#'+active;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}document.title=(main.querySelector('h1')?.textContent||'Home')+' | Fieldwork';}
-function syncFilter(id){if(id.startsWith('parts-')){paintParts();updateURL('parts',value('parts-q'),value('parts-system'));}else if(id.startsWith('eds-')){paintEDS();updateURL('eds',value('eds-q'),value('eds-cat'),el('eds-list').dataset.part);}else if(id.startsWith('counter-')){const m=value('counter-model'),y=value('counter-year');if(id==='counter-year'&&y&&y.length<4)return;location.hash=m?route('counter',m,y||undefined):route('counter');}else if(id.startsWith('draft-')){draft[id.slice(6)]=el(id).value;paintDraft();}}
+function syncFilter(id){if(id.startsWith('parts-')){paintParts();updateURL('parts',value('parts-q'),value('parts-system'));}else if(id.startsWith('eds-')){paintEDS();updateURL('eds',value('eds-q'),value('eds-cat'),el('eds-list').dataset.part);}else if(id.startsWith('issue-')){paintIssues();if(pageKey()[0]==='issues')updateURL('issues',value('issue-q'),value('issue-model'),value('issue-year'),value('issue-kind'));}else if(id.startsWith('counter-')){const m=value('counter-model'),y=value('counter-year');if(id==='counter-year'&&y&&y.length<4)return;location.hash=m?route('counter',m,y||undefined):route('counter');}else if(id.startsWith('draft-')){draft[id.slice(6)]=el(id).value;paintDraft();}}
 let toastTimer;
 function toast(msg){el('toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el('toast').textContent='',2600);}
 async function copyText(s){try{await navigator.clipboard.writeText(s);}catch{const area=document.createElement('textarea');area.value=s;document.body.append(area);area.select();const copied=document.execCommand('copy');area.remove();if(!copied){window.prompt('Copy this text',s);return;}}toast('Copied');}

@@ -53,10 +53,17 @@ def build(output, catalog=None, snapshot=None):
             idx for idx, row in enumerate(catalog) if row[1] == part["category"]
             and any(fnmatch.fnmatchcase(row[2], pattern) for pattern in patterns)
         ]
-    script = "\n".join((HERE / file).read_text() for file in ("art.js", "app.js", "tools.js"))
+    script = "\n".join((HERE / file).read_text() for file in ("art.js", "bulletins.js", "app.js", "tools.js"))
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
     page = (HERE / "shell.html").read_text().replace("__STYLE__", (HERE / "styles.css").read_text())
     page = page.replace("__APP__", script).replace("__CATALOG__", payload)
+    # Generated NHTSA layer (scripts/fetch_nhtsa.py); the page still works without it.
+    nhtsa = HERE / "nhtsa.json"
+    if nhtsa.exists():
+        blob = json.dumps(json.loads(nhtsa.read_text()), ensure_ascii=True, separators=(",", ":"))
+        page = page.replace('<script type="application/json" id="catalog">',
+                            '<script type="application/json" id="nhtsa">' + blob.replace("<", "\\u003c")
+                            + '</script><script type="application/json" id="catalog">', 1)
     output.write_text(page, encoding="utf-8")
 
 
