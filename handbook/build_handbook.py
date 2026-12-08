@@ -1,6 +1,5 @@
 """Build the offline handbook from editable sources and a portal catalog."""
 import argparse
-import base64
 import csv
 import fnmatch
 import json
@@ -8,6 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+PHOTO_KINDS = {"installed", "part", "good", "worn", "dash", "model"}
 
 
 def table(name):
@@ -21,7 +21,7 @@ def table(name):
 
 
 def build(output, catalog=None, snapshot=None):
-    data = {k: table(k) for k in ("parts", "models", "features", "issues")}
+    data = {k: table(k) for k in ("parts", "models", "features", "issues", "photos")}
     if catalog is None:
         saved = json.loads((HERE / "eds.json").read_text())
         catalog, snapshot = saved["rows"], saved["date"]
@@ -38,6 +38,14 @@ def build(output, catalog=None, snapshot=None):
                     raise ValueError(f"Invalid {field} link in {row['id']}")
             if set(row.get("applies", {})) - ids["models"]:
                 raise ValueError(f"Invalid model in {row['id']}")
+    subjects = ids["parts"] | {"model:" + m for m in ids["models"]}
+    for photo in data["photos"]:
+        if photo["subject"] not in subjects:
+            raise ValueError(f"Unknown photo subject {photo['subject']}")
+        if photo["kind"] not in PHOTO_KINDS:
+            raise ValueError(f"Unknown photo kind {photo['kind']}")
+        if not (HERE / "photos" / photo["file"]).is_file():
+            raise ValueError(f"Missing photo file {photo['file']}")
     data["edsLinks"] = {}
     for part in data["parts"]:
         patterns = part.pop("components").split(";") if part["components"] else []
@@ -45,10 +53,7 @@ def build(output, catalog=None, snapshot=None):
             idx for idx, row in enumerate(catalog) if row[1] == part["category"]
             and any(fnmatch.fnmatchcase(row[2], pattern) for pattern in patterns)
         ]
-    art = (ROOT / "assets/forester.jpg").read_bytes()
-    script = "\n".join((HERE / file).read_text() for file in (
-        "art.js", "explorer.js", "bulletins.js", "app.js", "tools.js"))
-    script = script.replace("__HERO__", "data:image/jpeg;base64," + base64.b64encode(art).decode())
+    script = "\n".join((HERE / file).read_text() for file in ("art.js", "bulletins.js", "app.js", "tools.js"))
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
     page = (HERE / "shell.html").read_text().replace("__STYLE__", (HERE / "styles.css").read_text())
     page = page.replace("__APP__", script).replace("__CATALOG__", payload)
