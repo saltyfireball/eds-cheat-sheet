@@ -101,6 +101,9 @@ TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EDS Parts">
 <title>EDS Claims - Service Category Cheat Sheet</title>
 <style>
   :root { --green:#1f8f4e; --green-soft:#e8f5ee; --ink:#1d2a24; --muted:#6b7a72; --line:#dfe6e2; --warn:#b3261e; }
@@ -135,6 +138,8 @@ TEMPLATE = r"""<!doctype html>
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:8px 14px; border-radius:8px; font-size:13px; opacity:0; transition:opacity .2s; }
   .toast.show { opacity:1; }
+  @media (max-width: 600px) { header { padding:12px 14px 10px; } h1 { font-size:16px; } .sub { display:none; } main { padding:12px 10px 40px; } td { padding:8px 10px; } td.code { display:none; } select { width:100%; } }
+  .tips.hidden { display:none; }
   @media print { header { position:static; } .tips, button.cp, .searchrow select { display:none; } .collapsed table { display:table; } .group { break-inside:avoid-page; } }
 </style>
 </head>
@@ -183,6 +188,7 @@ function hi(text, words) {
 function render() {
   const words = norm(q.value).split(' ').filter(Boolean).map(stem);
   const only = catSel.value;
+  document.getElementById('tips').classList.toggle('hidden', words.length > 0 || !!only);
   const hits = ROWS.filter(r => (!only || r[1] === only) && words.every(w => r[5].includes(w)));
   const groups = new Map();
   hits.forEach(r => { const k = r[0] === 'Sublet' ? r[1] + ' (sublet)' : r[1]; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
