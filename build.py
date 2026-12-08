@@ -11,6 +11,9 @@ import json
 import re
 import sys
 from datetime import date
+from pathlib import Path
+
+from handbook.build_handbook import build as build_handbook
 
 # Shop terms the portal does not use. (regex on component name, extra search words)
 ALIASES = [
@@ -93,6 +96,9 @@ def main():
     page = page.replace("__DATE__", html.escape(date.today().strftime("%B %d, %Y")))
     with open(f"{outdir}/eds-service-cheat-sheet.html", "w") as fh:
         fh.write(page)
+    catalog = [[r[k] for k in ("kind", "cat", "comp", "code", "aka")] for r in rows]
+    snapshot = date.today().strftime("%B %d, %Y")
+    build_handbook(Path(outdir) / "index.html", catalog, snapshot)
     print(f"{len(rows)} components written")
 
 
