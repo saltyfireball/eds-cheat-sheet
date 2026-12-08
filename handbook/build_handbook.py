@@ -8,6 +8,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PHOTO_KINDS = {"installed", "part", "good", "worn", "dash", "model"}
+REQUEST_GROUPS = ["maintenance", "brakes", "suspension", "engine", "cvt", "electrical", "infotainment", "hvac",
+                  "tires", "body", "recalls"]
+REQUEST_TAGS = {"maintenance", "wear item", "known issue", "recall/campaign", "commonly declined"}
 
 
 def table(name):
@@ -17,6 +20,27 @@ def table(name):
         raise ValueError(f"Malformed row in {name}")
     if len({r["id"] for r in rows}) != len(rows):
         raise ValueError(f"Duplicate ID in {name}")
+    return rows
+
+
+def requests(model_ids):
+    """Top customer requests (requests.psv). models: 'all' or model:YYYY-YYYY/YYYY, comma separated."""
+    rows, sources = table("requests"), {r["id"] for r in table("reqsources")}
+    for row in rows:
+        spans = {}
+        for pair in ([] if row["models"] == "all" else row["models"].split(",")):
+            model, _, years = pair.partition(":")
+            spans[model] = [[int(a), int(b or a)] for a, _, b in (y.partition("-") for y in years.split("/") if y)]
+        row["models"] = spans
+        row["ask"] = [q.strip() for q in row["ask"].split(";") if q.strip()]
+        row["refs"] = row["refs"].split(",") if row["refs"] else []
+        row["src"] = row["src"].split(",")
+        if set(spans) - model_ids:
+            raise ValueError(f"Invalid model in request {row['id']}")
+        if row["group"] not in REQUEST_GROUPS or row["tag"] not in REQUEST_TAGS:
+            raise ValueError(f"Invalid group or tag in request {row['id']}")
+        if set(row["src"]) - sources:
+            raise ValueError(f"Invalid source in request {row['id']}")
     return rows
 
 
@@ -46,6 +70,7 @@ def build(output, catalog=None, snapshot=None):
             raise ValueError(f"Unknown photo kind {photo['kind']}")
         if not (HERE / "photos" / photo["file"]).is_file():
             raise ValueError(f"Missing photo file {photo['file']}")
+    data["requests"], data["reqSources"] = requests(ids["models"]), table("reqsources")
     data["edsLinks"] = {}
     for part in data["parts"]:
         patterns = part.pop("components").split(";") if part["components"] else []
@@ -53,7 +78,7 @@ def build(output, catalog=None, snapshot=None):
             idx for idx, row in enumerate(catalog) if row[1] == part["category"]
             and any(fnmatch.fnmatchcase(row[2], pattern) for pattern in patterns)
         ]
-    script = "\n".join((HERE / file).read_text() for file in ("art.js", "bulletins.js", "app.js", "tools.js"))
+    script = "\n".join((HERE / file).read_text() for file in ("art.js", "bulletins.js", "app.js", "requests.js", "tools.js"))
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
     page = (HERE / "shell.html").read_text().replace("__STYLE__", (HERE / "styles.css").read_text())
     page = page.replace("__APP__", script).replace("__CATALOG__", payload)
